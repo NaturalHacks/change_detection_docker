@@ -1,12 +1,40 @@
 services:
-    changedetection:
-      image: ghcr.io/dgtlmoon/changedetection.io
-      container_name: changedetection
-      hostname: changedetection
-      volumes:
-        - changedetection-data:/datastore
-# Configurable proxy list support, see https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration#proxy-list-support
-#        - ./proxies.json:/datastore/proxies.json
+  changedetection:
+    image: ghcr.io/dgtlmoon/changedetection.io
+    container_name: changedetection
+    volumes:
+      - changedetection-data:/datastore
+      - /dev/shm:/dev/shm
+    ports:
+      - 127.0.0.1:5000:5000
+    environment:
+      - WEBDRIVER_URL=http://browser-selenium-chrome:4444/wd/hub
+    depends_on:
+      - browser-selenium-chrome
+    restart: unless-stopped
+
+  browser-selenium-chrome:
+    image: selenium/standalone-chrome:4
+    environment:
+      - VNC_NO_PASSWORD=1
+      - SCREEN_WIDTH=1920
+      - SCREEN_HEIGHT=1080
+      - SCREEN_DEPTH=24
+    shm_size: 2g
+    restart: unless-stopped
+
+volumes:
+  changedetection-data: {}
+
+# restart: unless-stopped
+
+# volumes:
+#   changedetection-data:
+# # restart: unless-stopped
+
+  #- /dev/shm:/dev/shm
+  # Configurable proxy list support, see https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration#proxy-list-support
+  #        - ./proxies.json:/datastore/proxies.json
 
   #    environment:
   #        Default listening port, can also be changed with the -p option (not to be confused with ports: below)
@@ -22,7 +50,6 @@ services:
   #
   #
   #       Alternative WebDriver/selenium URL, do not use "'s or 's! (old, deprecated, does not support screenshots very well)
-  #      - WEBDRIVER_URL=http://browser-selenium-chrome:4444/wd/hub
   #
   #       WebDriver proxy settings webdriver_proxyType, webdriver_ftpProxy, webdriver_noProxy,
   #                                webdriver_proxyAutoconfigUrl, webdriver_autodetect,
@@ -84,9 +111,7 @@ services:
 
   
       # Comment out ports: when using behind a reverse proxy , enable networks: etc.
-      ports:
-        - 127.0.0.1:5000:5000
-      restart: unless-stopped
+
 
      # Used for fetching pages via WebDriver+Chrome where you need Javascript support.
      # Now working on arm64 (needs testing on rPi - tested on Oracle ARM instance)
@@ -117,24 +142,9 @@ services:
      # Used for fetching pages via Playwright+Chrome where you need Javascript support.
      # Note: Works well but is deprecated, does not fetch full page screenshots (doesnt work with Visual Selector)
      #       Does not report status codes (200, 404, 403) and other issues
-#    browser-selenium-chrome:
-#        hostname: browser-selenium-chrome
-#        image: selenium/standalone-chrome:4
-#        environment:
-#            - VNC_NO_PASSWORD=1
-#            - SCREEN_WIDTH=1920
-#            - SCREEN_HEIGHT=1080
-#            - SCREEN_DEPTH=24
-#          CHROME_OPTIONS: |
-#            --window-size=1280,1024
-#            --headless
-#            --disable-gpu
-#        volumes:
+
+#
+
+
 #            # Workaround to avoid the browser crashing inside a docker container
 #            # See https://github.com/SeleniumHQ/docker-selenium#quick-start
-#            - /dev/shm:/dev/shm
-#        restart: unless-stopped
-
-volumes:
-  changedetection-data:
-
